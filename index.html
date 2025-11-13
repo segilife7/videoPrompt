@@ -1,0 +1,870 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <title>Sora2 & Veo3 영상 프롬프트 생성기</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    :root {
+      --bg: #0f172a;
+      --bg-soft: #111827;
+      --card: #020617;
+      --accent: #38bdf8;
+      --accent-soft: rgba(56, 189, 248, 0.1);
+      --border: #1f2937;
+      --text: #e5e7eb;
+      --text-soft: #9ca3af;
+      --radius-lg: 16px;
+      --radius-md: 10px;
+      --shadow-soft: 0 18px 40px rgba(0, 0, 0, 0.4);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 24px;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: radial-gradient(circle at top, #1e293b 0, #020617 45%, #000 100%);
+      color: var(--text);
+    }
+
+    .app {
+      max-width: 1100px;
+      margin: 0 auto;
+    }
+
+    .header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+
+    .title {
+      font-size: 1.6rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+
+    .subtitle {
+      font-size: 0.9rem;
+      color: var(--text-soft);
+    }
+
+    .badge-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .badge {
+      font-size: 0.75rem;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: rgba(15, 23, 42, 0.9);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--text-soft);
+    }
+
+    .badge-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 999px;
+      background: var(--accent);
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+      gap: 18px;
+    }
+
+    @media (max-width: 900px) {
+      body {
+        padding: 14px;
+      }
+      .layout {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+
+    .card {
+      background: radial-gradient(circle at top left, rgba(56, 189, 248, 0.08), transparent 60%),
+                  radial-gradient(circle at bottom right, rgba(129, 140, 248, 0.08), transparent 60%),
+                  var(--card);
+      border-radius: var(--radius-lg);
+      border: 1px solid rgba(15, 23, 42, 0.85);
+      box-shadow: var(--shadow-soft);
+      padding: 18px 18px 16px;
+    }
+
+    .card-header {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .card-title {
+      font-size: 0.95rem;
+      font-weight: 600;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      color: var(--text-soft);
+    }
+
+    .card-title span {
+      color: var(--accent);
+    }
+
+    .card-description {
+      font-size: 0.8rem;
+      color: var(--text-soft);
+      margin-bottom: 8px;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 10px;
+    }
+
+    label {
+      font-size: 0.8rem;
+      color: var(--text-soft);
+      display: block;
+      margin-bottom: 4px;
+    }
+
+    input[type="text"],
+    input[type="number"],
+    select,
+    textarea {
+      width: 100%;
+      padding: 8px 9px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border);
+      background: rgba(15, 23, 42, 0.9);
+      color: var(--text);
+      font-size: 0.85rem;
+      outline: none;
+      transition: border 0.15s, box-shadow 0.15s, background 0.15s;
+    }
+
+    input[type="text"]:focus,
+    input[type="number"]:focus,
+    select:focus,
+    textarea:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.4);
+      background: rgba(15, 23, 42, 0.98);
+    }
+
+    textarea {
+      resize: vertical;
+      min-height: 60px;
+    }
+
+    .small {
+      font-size: 0.75rem;
+      color: var(--text-soft);
+      margin-top: 2px;
+    }
+
+    .radio-row,
+    .checkbox-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      font-size: 0.75rem;
+      color: var(--text-soft);
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .chip input {
+      margin: 0;
+    }
+
+    .section-divider {
+      margin: 14px 0 10px;
+      height: 1px;
+      border: none;
+      background: linear-gradient(90deg, transparent, #1f2937, transparent);
+    }
+
+    .scene-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 6px;
+      margin-bottom: 6px;
+    }
+
+    .scene-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 420px;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+
+    .scene-card {
+      border-radius: 12px;
+      border: 1px solid rgba(31, 41, 55, 0.95);
+      background: rgba(15, 23, 42, 0.85);
+      padding: 10px;
+    }
+
+    .scene-title {
+      font-size: 0.85rem;
+      font-weight: 600;
+      margin-bottom: 4px;
+      color: var(--text);
+    }
+
+    .scene-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+      gap: 8px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 8px 12px;
+      border-radius: 999px;
+      border: 1px solid transparent;
+      background: var(--accent);
+      color: #0b1120;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.12s ease, box-shadow 0.12s ease, background 0.12s ease;
+      box-shadow: 0 8px 20px rgba(56, 189, 248, 0.35);
+      white-space: nowrap;
+    }
+
+    .btn:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 12px 28px rgba(56, 189, 248, 0.55);
+      background: #0ea5e9;
+    }
+
+    .btn.secondary {
+      background: rgba(15, 23, 42, 0.98);
+      border-color: rgba(55, 65, 81, 0.9);
+      color: var(--text-soft);
+      box-shadow: none;
+    }
+
+    .btn.secondary:hover {
+      background: rgba(17, 24, 39, 1);
+      border-color: var(--accent);
+      box-shadow: 0 8px 18px rgba(15, 23, 42, 0.9);
+    }
+
+    .btn.sm {
+      padding: 5px 9px;
+      font-size: 0.75rem;
+    }
+
+    .actions-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      justify-content: flex-end;
+      margin-top: 8px;
+    }
+
+    .output-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+
+    .output-label {
+      font-size: 0.85rem;
+      color: var(--text-soft);
+    }
+
+    .pill {
+      font-size: 0.75rem;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    #output {
+      width: 100%;
+      min-height: 380px;
+      border-radius: var(--radius-md);
+      border: 1px solid rgba(31, 41, 55, 0.95);
+      background: rgba(3, 7, 18, 0.98);
+      color: var(--text);
+      padding: 10px;
+      font-size: 0.8rem;
+      line-height: 1.4;
+      white-space: pre-wrap;
+      overflow-y: auto;
+    }
+
+    .toast {
+      position: fixed;
+      right: 16px;
+      bottom: 16px;
+      padding: 8px 12px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.96);
+      border: 1px solid rgba(56, 189, 248, 0.7);
+      color: var(--accent);
+      font-size: 0.8rem;
+      opacity: 0;
+      transform: translateY(10px);
+      pointer-events: none;
+      transition: opacity 0.18s ease, transform 0.18s ease;
+      z-index: 50;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+      pointer-events: auto;
+    }
+  </style>
+</head>
+<body>
+<div class="app">
+  <header class="header">
+    <div>
+      <div class="title">Sora2 · Veo3 영상 프롬프트 생성기</div>
+      <div class="subtitle">
+        웹에서 바로 영상 AI용 고품질 프롬프트를 설계하고, 한 번에 복사해서 붙여넣기 할 수 있습니다.
+      </div>
+    </div>
+    <div class="badge-row">
+      <div class="badge">
+        <span class="badge-dot"></span> Prompt Engineer Helper
+      </div>
+      <div class="badge">
+        <span class="badge-dot"></span> Scene-based Structure
+      </div>
+    </div>
+  </header>
+
+  <main class="layout">
+    <!-- LEFT: FORM -->
+    <section class="card">
+      <div class="card-header">
+        <div class="card-title"><span>01</span> BASIC · META</div>
+      </div>
+      <div class="card-description">
+        영상의 기본 정보를 입력하면, 나머지 구조는 자동으로 묶어서 하나의 프롬프트로 변환됩니다.
+      </div>
+
+      <div class="grid-2" style="margin-bottom: 8px;">
+        <div>
+          <label for="projectTitle">프로젝트 / 영상 제목</label>
+          <input id="projectTitle" type="text" placeholder="예: 파리에서 산책하는 강아지" />
+        </div>
+        <div>
+          <label for="duration">영상 길이 (초)</label>
+          <input id="duration" type="number" min="1" max="120" value="15" />
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div>
+          <label for="aspectRatio">화면 비율</label>
+          <select id="aspectRatio">
+            <option value="16:9">16:9 (유튜브/가로)</option>
+            <option value="9:16">9:16 (쇼츠/세로)</option>
+            <option value="1:1">1:1 (정방형)</option>
+            <option value="4:5">4:5 (인스타 피드)</option>
+          </select>
+        </div>
+        <div>
+          <label>모델 선택</label>
+          <div class="radio-row">
+            <label class="chip">
+              <input type="radio" name="model" value="Sora2" checked /> Sora2
+            </label>
+            <label class="chip">
+              <input type="radio" name="model" value="Veo3" /> Veo3
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <hr class="section-divider" />
+
+      <div class="card-header">
+        <div class="card-title"><span>02</span> CONCEPT · STYLE</div>
+      </div>
+
+      <div class="grid-2">
+        <div>
+          <label for="concept">영상 콘셉트 (한 줄 요약)</label>
+          <input id="concept" type="text" placeholder="예: 따뜻한 감성의 시네마틱 여행 브이로그" />
+        </div>
+        <div>
+          <label for="style">비주얼 스타일</label>
+          <select id="style">
+            <option value="cinematic, realistic, film look">시네마틱 · 실사 · 필름룩</option>
+            <option value="anime style, vibrant colors">애니메이션 · 비비드 컬러</option>
+            <option value="3D Pixar-like, soft lighting">3D 픽사풍 · 부드러운 조명</option>
+            <option value="minimal, calm, soft pastel">미니멀 · 파스텔 · 잔잔한 톤</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="grid-2" style="margin-top:8px;">
+        <div>
+          <label for="tone">분위기 / 감정 키워드</label>
+          <input id="tone" type="text" placeholder="예: warm, cozy, hopeful, emotional" />
+          <div class="small">쉼표로 여러 개 입력 가능</div>
+        </div>
+        <div>
+          <label for="cameraStyle">카메라/연출 키워드</label>
+          <input id="cameraStyle" type="text" placeholder="예: smooth tracking, shallow depth of field" />
+        </div>
+      </div>
+
+      <hr class="section-divider" />
+
+      <div class="card-header">
+        <div class="card-title"><span>03</span> MASTER CHARACTER</div>
+      </div>
+      <div class="card-description">
+        여러 장면에서 동일하게 등장해야 하는 인물/동물/오브젝트를 상세히 적어 주세요.
+      </div>
+      <textarea id="masterCharacter" placeholder="예: A small white Pomeranian dog wearing a red harness, bright eyes, playful but elegant, always the same dog in all scenes."></textarea>
+      <div class="checkbox-row" style="margin-top:6px;">
+        <label class="chip">
+          <input id="charConsistency" type="checkbox" checked />
+          Keep this character perfectly consistent across all scenes
+        </label>
+      </div>
+
+      <hr class="section-divider" />
+
+      <div class="card-header">
+        <div class="card-title"><span>04</span> SCENES · 장면 구조</div>
+      </div>
+      <div class="scene-header">
+        <div class="card-description">
+          필요한 장면 수를 정하고, 각 장면의 배경·행동·카메라 등을 간단히 적습니다.
+        </div>
+        <div class="radio-row">
+          <input id="sceneCount" type="number" min="1" max="6" value="3" style="width:64px;" />
+          <button class="btn sm secondary" id="generateScenesBtn">장면 생성</button>
+        </div>
+      </div>
+
+      <div id="sceneList" class="scene-list">
+        <!-- JS로 장면 카드가 생성됩니다 -->
+      </div>
+
+      <hr class="section-divider" />
+
+      <div class="card-header">
+        <div class="card-title"><span>05</span> AUDIO · VOICE</div>
+      </div>
+      <div class="grid-2">
+        <div>
+          <label for="bgm">배경음악 스타일 (옵션)</label>
+          <input id="bgm" type="text" placeholder="예: soft piano, lofi, acoustic, dreamy" />
+        </div>
+        <div>
+          <label for="voice">내레이션 / 대사 (옵션)</label>
+          <textarea id="voice" placeholder="예: &quot;Nice to meet you, I’m Kelly. Let’s have a great day!&quot;"></textarea>
+        </div>
+      </div>
+
+      <hr class="section-divider" />
+
+      <div class="card-header">
+        <div class="card-title"><span>06</span> NEGATIVE PROMPT</div>
+      </div>
+      <div class="checkbox-row" style="margin-bottom: 6px;">
+        <label class="chip">
+          <input type="checkbox" class="neg-check" value="no character changes between scenes" checked />
+          캐릭터 변경 금지
+        </label>
+        <label class="chip">
+          <input type="checkbox" class="neg-check" value="no distorted hands, no deformed faces" checked />
+          손/얼굴 왜곡 제거
+        </label>
+        <label class="chip">
+          <input type="checkbox" class="neg-check" value="no text or subtitles on screen" />
+          화면에 텍스트 금지
+        </label>
+        <label class="chip">
+          <input type="checkbox" class="neg-check" value="no heavy flickering, no heavy motion blur" />
+          심한 플리커/모션블러 제거
+        </label>
+      </div>
+      <textarea id="negativeCustom" placeholder="추가로 제외하고 싶은 요소를 영어로 자유롭게 적어주세요. (예: no logo, no watermark)"></textarea>
+
+      <div class="actions-row">
+        <button class="btn secondary" id="clearBtn">입력 초기화</button>
+        <button class="btn" id="generateBtn">프롬프트 생성하기</button>
+      </div>
+    </section>
+
+    <!-- RIGHT: OUTPUT -->
+    <section class="card">
+      <div class="output-header">
+        <div class="output-label">최종 생성 프롬프트 (영어 / Sora2·Veo3 공통 사용 가능)</div>
+        <div class="pill">READ-ONLY · COPY & PASTE</div>
+      </div>
+      <textarea id="output" readonly placeholder="왼쪽 내용을 채운 뒤 [프롬프트 생성하기] 버튼을 눌러주세요."></textarea>
+      <div class="actions-row" style="margin-top:10px;">
+        <button class="btn secondary" id="exampleBtn">예시 값 채우기</button>
+        <button class="btn" id="copyBtn">프롬프트 복사</button>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div id="toast" class="toast">Copied to clipboard ✨</div>
+
+<script>
+  // ---------- DOM HELPER ----------
+  const $ = (id) => document.getElementById(id);
+
+  // ---------- SCENE GENERATION ----------
+  function createSceneCard(index) {
+    const wrapper = document.createElement('div');
+    wrapper.className = 'scene-card';
+    wrapper.dataset.sceneIndex = index;
+
+    wrapper.innerHTML = `
+      <div class="scene-title">Scene ${index + 1}</div>
+      <div class="scene-row">
+        <div>
+          <label>한 줄 설명</label>
+          <input type="text" class="scene-brief" placeholder="예: 강아지가 에펠탑 근처를 산책한다" />
+        </div>
+        <div>
+          <label>배경 / 장소</label>
+          <input type="text" class="scene-location" placeholder="예: 파리 에펠탑이 보이는 거리, 노을지는 하늘" />
+        </div>
+      </div>
+      <div class="scene-row" style="margin-top:6px;">
+        <div>
+          <label>행동 / 동작</label>
+          <input type="text" class="scene-action" placeholder="예: 카메라를 향해 다가오며 꼬리를 흔든다" />
+        </div>
+        <div>
+          <label>카메라 / 구도</label>
+          <input type="text" class="scene-camera" placeholder="예: smooth tracking shot, low angle" />
+        </div>
+      </div>
+      <div class="scene-row" style="margin-top:6px;">
+        <div>
+          <label>조명 / 색감</label>
+          <input type="text" class="scene-lighting" placeholder="예: golden hour, warm soft light" />
+        </div>
+        <div>
+          <label>감정 / 분위기</label>
+          <input type="text" class="scene-mood" placeholder="예: peaceful, joyful, dreamy" />
+        </div>
+      </div>
+      <div style="margin-top:6px;">
+        <label>추가 디테일 (옵션)</label>
+        <textarea class="scene-extra" placeholder="예: 배경에 살짝 흐릿하게 보이는 파리 카페들, 바닥의 젖은 돌길에 반사되는 빛"></textarea>
+      </div>
+    `;
+    return wrapper;
+  }
+
+  function regenerateScenes() {
+    const count = Math.min(
+      Math.max(parseInt($('sceneCount').value, 10) || 1, 1),
+      6
+    );
+    const container = $('sceneList');
+    container.innerHTML = '';
+    for (let i = 0; i < count; i++) {
+      container.appendChild(createSceneCard(i));
+    }
+  }
+
+  // ---------- PROMPT GENERATION ----------
+  function generatePrompt() {
+    const title = $('projectTitle').value.trim() || 'Untitled video';
+    const duration = $('duration').value || '15';
+    const aspect = $('aspectRatio').value;
+    const concept = $('concept').value.trim();
+    const style = $('style').value;
+    const tone = $('tone').value.trim();
+    const cameraStyle = $('cameraStyle').value.trim();
+    const masterChar = $('masterCharacter').value.trim();
+    const charConsistent = $('charConsistency').checked;
+    const bgm = $('bgm').value.trim();
+    const voice = $('voice').value.trim();
+
+    const model = document.querySelector('input[name="model"]:checked')?.value || 'Sora2';
+
+    // scenes
+    const scenes = [];
+    document.querySelectorAll('.scene-card').forEach((card, idx) => {
+      const scene = {
+        index: idx + 1,
+        brief: card.querySelector('.scene-brief').value.trim(),
+        location: card.querySelector('.scene-location').value.trim(),
+        action: card.querySelector('.scene-action').value.trim(),
+        camera: card.querySelector('.scene-camera').value.trim(),
+        lighting: card.querySelector('.scene-lighting').value.trim(),
+        mood: card.querySelector('.scene-mood').value.trim(),
+        extra: card.querySelector('.scene-extra').value.trim()
+      };
+      scenes.push(scene);
+    });
+
+    // negative prompt
+    const negChecks = Array.from(document.querySelectorAll('.neg-check'))
+      .filter((c) => c.checked)
+      .map((c) => c.value);
+    const negCustom = $('negativeCustom').value.trim();
+    if (negCustom) negChecks.push(negCustom);
+    const negativePrompt = negChecks.length ? negChecks.join(', ') : '';
+
+    // Build prompt text (영어)
+    const lines = [];
+
+    lines.push(`# ${title}`);
+    lines.push(`A ${duration}-second video for ${model}, aspect ratio ${aspect}.`);
+    if (concept) lines.push(`Overall concept: ${concept}`);
+    lines.push('');
+
+    lines.push(`## Global visual style`);
+    lines.push(`Style: ${style}`);
+    if (tone) lines.push(`Mood / tone: ${tone}`);
+    if (cameraStyle) lines.push(`Camera / directing style: ${cameraStyle}`);
+    lines.push('');
+
+    if (masterChar) {
+      lines.push(`## Master character`);
+      lines.push(masterChar);
+      if (charConsistent) {
+        lines.push(
+          `The same master character must stay perfectly consistent across all scenes (appearance, outfit, proportions, and face).`
+        );
+      }
+      lines.push('');
+    }
+
+    if (bgm || voice) {
+      lines.push('## Audio');
+      if (bgm) lines.push(`Background music: ${bgm}`);
+      if (voice) lines.push(`Narration / dialogue (approximate): ${voice}`);
+      lines.push('');
+    }
+
+    if (scenes.length) {
+      lines.push('## Scene breakdown');
+      scenes.forEach((s) => {
+        lines.push(`### Scene ${s.index}`);
+        if (s.brief) lines.push(`High-level description: ${s.brief}`);
+        if (s.location) lines.push(`Background / environment: ${s.location}`);
+        if (s.action) lines.push(`Action: ${s.action}`);
+        if (s.camera) lines.push(`Camera / framing: ${s.camera}`);
+        if (s.lighting) lines.push(`Lighting / color: ${s.lighting}`);
+        if (s.mood) lines.push(`Emotion / atmosphere: ${s.mood}`);
+        if (s.extra) lines.push(`Extra details: ${s.extra}`);
+        lines.push('');
+      });
+    }
+
+    if (negativePrompt) {
+      lines.push('## Negative prompt');
+      lines.push(negativePrompt);
+    }
+
+    $('output').value = lines.join('\n');
+  }
+
+  // ---------- TOAST ----------
+  function showToast(message) {
+    const toast = $('toast');
+    toast.textContent = message;
+    toast.classList.add('show');
+    setTimeout(() => toast.classList.remove('show'), 1800);
+  }
+
+  // ---------- COPY ----------
+  async function copyOutput() {
+    const text = $('output').value;
+    if (!text.trim()) {
+      showToast('먼저 프롬프트를 생성하세요.');
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(text);
+      showToast('프롬프트를 복사했습니다 ✨');
+    } catch (e) {
+      console.error(e);
+      showToast('복사에 실패했습니다. 직접 선택해서 복사해 주세요.');
+    }
+  }
+
+  // ---------- CLEAR ----------
+  function clearForm() {
+    $('projectTitle').value = '';
+    $('duration').value = 15;
+    $('aspectRatio').value = '16:9';
+    $('concept').value = '';
+    $('style').value = 'cinematic, realistic, film look';
+    $('tone').value = '';
+    $('cameraStyle').value = '';
+    $('masterCharacter').value = '';
+    $('charConsistency').checked = true;
+    $('bgm').value = '';
+    $('voice').value = '';
+    $('negativeCustom').value = '';
+    document.querySelectorAll('.neg-check').forEach((c) => {
+      c.checked = c.defaultChecked;
+    });
+    $('sceneCount').value = 3;
+    regenerateScenes();
+    $('output').value = '';
+  }
+
+  // ---------- FILL EXAMPLE ----------
+  function fillExample() {
+    $('projectTitle').value = 'A stylish dog walking in Paris';
+    $('duration').value = 15;
+    $('aspectRatio').value = '16:9';
+    $('concept').value = 'A cinematic travel video of a small dog enjoying a walk in Paris at golden hour.';
+    $('style').value = 'cinematic, realistic, film look';
+    $('tone').value = 'warm, dreamy, joyful, romantic';
+    $('cameraStyle').value = 'smooth tracking, shallow depth of field, soft camera movements';
+
+    $('masterCharacter').value =
+      'A small white Pomeranian dog with fluffy fur, wearing a simple red harness. ' +
+      'Bright curious eyes, elegant but playful. The dog should look identical in every scene ' +
+      '(same fur, same harness, same proportions).';
+
+    $('bgm').value = 'soft acoustic guitar with a light French café vibe';
+    $('voice').value = '';
+
+    $('sceneCount').value = 3;
+    regenerateScenes();
+
+    const cards = document.querySelectorAll('.scene-card');
+
+    if (cards[0]) {
+      cards[0].querySelector('.scene-brief').value =
+        'The dog walks along a Paris street with the Eiffel Tower slightly visible.';
+      cards[0].querySelector('.scene-location').value =
+        'A clean stone-paved street in Paris, Eiffel Tower in the background, golden hour sky.';
+      cards[0].querySelector('.scene-action').value =
+        'The dog walks toward the camera, tail gently wagging.';
+      cards[0].querySelector('.scene-camera').value =
+        'smooth tracking shot at dog eye level, slight slow motion feeling';
+      cards[0].querySelector('.scene-lighting').value =
+        'golden hour, warm soft light, gentle sunlight flares';
+      cards[0].querySelector('.scene-mood').value =
+        'peaceful, slightly romantic, joyful curiosity';
+      cards[0].querySelector('.scene-extra').value =
+        'In the background, soft bokeh lights from cafés and passing people, slightly out of focus.';
+    }
+
+    if (cards[1]) {
+      cards[1].querySelector('.scene-brief').value =
+        'The dog crosses a small stone bridge over the Seine river.';
+      cards[1].querySelector('.scene-location').value =
+        'A classic Paris stone bridge over the Seine, reflections of the sunset on the water.';
+      cards[1].querySelector('.scene-action').value =
+        'The dog pauses, looks over the bridge railing as if enjoying the view.';
+      cards[1].querySelector('.scene-camera').value =
+        'medium shot from behind the dog, then slow pan to the right';
+      cards[1].querySelector('.scene-lighting').value =
+        'soft sunset, slightly pastel colors, calm water reflections';
+      cards[1].querySelector('.scene-mood').value =
+        'serene, reflective, gentle happiness';
+      cards[1].querySelector('.scene-extra').value =
+        'Subtle breeze moving the dog’s fur, small boats blurred in the background.';
+    }
+
+    if (cards[2]) {
+      cards[2].querySelector('.scene-brief').value =
+        'The dog sits at an outdoor café table, looking at the camera.';
+      cards[2].querySelector('.scene-location').value =
+        'A cozy Paris sidewalk café with warm string lights and small round tables.';
+      cards[2].querySelector('.scene-action').value =
+        'The dog sits on a chair, looking into the camera with a cute head tilt.';
+      cards[2].querySelector('.scene-camera').value =
+        'close-up shot, shallow depth of field, focus on the dog’s eyes';
+      cards[2].querySelector('.scene-lighting').value =
+        'warm café lights, gentle contrast, soft evening ambience';
+      cards[2].querySelector('.scene-mood').value =
+        'charming, heartwarming, end-of-day satisfaction';
+      cards[2].querySelector('.scene-extra').value =
+        'Soft bokeh from café lights in the background, a cup and saucer slightly out of focus on the table.';
+    }
+
+    $('negativeCustom').value = 'no crowds blocking the dog, no heavy rain, no extreme camera shake';
+  }
+
+  // ---------- EVENT BINDINGS ----------
+  window.addEventListener('DOMContentLoaded', () => {
+    regenerateScenes();
+
+    $('generateScenesBtn').addEventListener('click', (e) => {
+      e.preventDefault();
+      regenerateScenes();
+    });
+
+    $('generateBtn').addEventListener('click', (e) => {
+      e.preventDefault();
+      generatePrompt();
+    });
+
+    $('copyBtn').addEventListener('click', (e) => {
+      e.preventDefault();
+      copyOutput();
+    });
+
+    $('clearBtn').addEventListener('click', (e) => {
+      e.preventDefault();
+      clearForm();
+    });
+
+    $('exampleBtn').addEventListener('click', (e) => {
+      e.preventDefault();
+      fillExample();
+      showToast('예시 값이 채워졌습니다. 이제 프롬프트를 생성해 보세요!');
+    });
+  });
+</script>
+</body>
+</html>
